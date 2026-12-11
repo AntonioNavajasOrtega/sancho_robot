@@ -2,13 +2,14 @@ import json
 
 from ...prompts.commands.commands import COMMANDS, COMMAND_RESUITS
 
-from ...engines import HRIEngine
+from ...engines import HRIEngine, SceneGraphEngine
 
 
 class IntentExecutor:
 
     def __init__(self, hri_engine: HRIEngine):
         self.hri_engine = hri_engine
+        self.scene_graph_engine = SceneGraphEngine(hri_engine.node)
     
     def execute(self, intent: str, arguments: dict) -> dict:
         if intent == COMMANDS.DELETE_USER:
@@ -19,6 +20,9 @@ class IntentExecutor:
 
         elif intent == COMMANDS.TAKE_PICTURE:
             return self.take_picture(arguments)
+
+        elif intent == COMMANDS.ASK_MAP:
+            return self.ask_map(arguments)
 
         raise ValueError(f"Invalid intent: {intent}")
 
@@ -88,3 +92,14 @@ class IntentExecutor:
             data = { "image": image }
         
         return details, status, data
+
+    def ask_map(self, arguments):
+        question = arguments.get("question", "")
+        if not question:
+            return "No sé qué quieres saber del edificio", COMMAND_RESUITS.MISSING_ARGUMENT, {}
+
+        answer = self.scene_graph_engine.ask(question)
+        if answer is None:
+            return "Ahora mismo no tengo el mapa del edificio", COMMAND_RESUITS.FAILURE, {}
+
+        return answer, COMMAND_RESUITS.SUCCESS, {"question": question, "answer": answer}

@@ -1,0 +1,228 @@
+[
+  {
+    "chat_history": [
+      {
+        "role": "user",
+        "content": "¿Dónde está el extintor?"
+      }
+    ],
+    "expected_output": {
+      "intent": "ASK_MAP",
+      "arguments": {}
+    }
+  },
+  {
+    "chat_history": [
+      {
+        "role": "user",
+        "content": "Oye, ¿sabes dónde está la impresora?"
+      }
+    ],
+    "expected_output": {
+      "intent": "ASK_MAP",
+      "arguments": {}
+    }
+  },
+  {
+    "chat_history": [
+      {
+        "role": "user",
+        "content": "¿Cuántos monitores hay en el laboratorio?"
+      }
+    ],
+    "expected_output": {
+      "intent": "ASK_MAP",
+      "arguments": {}
+    }
+  },
+  {
+    "chat_history": [
+      {
+        "role": "user",
+        "content": "¿Qué hay en la mesa de Jorge?"
+      }
+    ],
+    "expected_output": {
+      "intent": "ASK_MAP",
+      "arguments": {}
+    }
+  },
+  {
+    "chat_history": [
+      {
+        "role": "user",
+        "content": "¿De quién es el escritorio de la ventana?"
+      }
+    ],
+    "expected_output": {
+      "intent": "ASK_MAP",
+      "arguments": {}
+    }
+  },
+  {
+    "chat_history": [
+      {
+        "role": "user",
+        "content": "Ya no hay microondas en la cocina, lo han quitado"
+      }
+    ],
+    "expected_output": {
+      "intent": "ASK_MAP",
+      "arguments": {}
+    }
+  },
+  {
+    "chat_history": [
+      {
+        "role": "user",
+        "content": "Llévame a la cocina, por favor"
+      }
+    ],
+    "expected_output": {
+      "intent": "ASK_MAP",
+      "arguments": {}
+    }
+  },
+  {
+    "chat_history": [
+      {
+        "role": "user",
+        "content": "¿En qué habitación estamos?"
+      }
+    ],
+    "expected_output": {
+      "intent": "ASK_MAP",
+      "arguments": {}
+    }
+  },
+  {
+    "chat_history": [
+      {
+        "role": "user",
+        "content": "¿Dónde está la pizarra?"
+      },
+      {
+        "role": "assistant",
+        "content": "La pizarra está en la sala 2.3.7."
+      },
+      {
+        "role": "user",
+        "content": "¿Y la impresora?"
+      }
+    ],
+    "expected_output": {
+      "intent": "ASK_MAP",
+      "arguments": {}
+    }
+  },
+  {
+    "chat_history": [
+      {
+        "role": "user",
+        "content": "¿Hay alguna silla libre por aquí cerca?"
+      }
+    ],
+    "expected_output": {
+      "intent": "ASK_MAP",
+      "arguments": {}
+    }
+  },
+  {
+    "chat_history": [
+      {
+        "role": "user",
+        "content": "Me gusta mucho esta habitación"
+      }
+    ],
+    "expected_output": {
+      "intent": "UNKNOWN",
+      "arguments": {}
+    }
+  },
+  {
+    "chat_history": [
+      {
+        "role": "user",
+        "content": "Ayer me compré una silla nueva para casa"
+      }
+    ],
+    "expected_output": {
+      "intent": "UNKNOWN",
+      "arguments": {}
+    }
+  },
+  {
+    "chat_history": [
+      {
+        "role": "user",
+        "content": "Qué calor hace hoy en esta sala"
+      }
+    ],
+    "expected_output": {
+      "intent": "UNKNOWN",
+      "arguments": {}
+    }
+  },
+  {
+    "chat_history": [
+      {
+        "role": "user",
+        "content": "Mi madre tiene una impresora igual que esa"
+      }
+    ],
+    "expected_output": {
+      "intent": "UNKNOWN",
+      "arguments": {}
+    }
+  },
+  {
+    "chat_history": [
+      {
+        "role": "user",
+        "content": "Cuéntame algo de ti"
+      }
+    ],
+    "expected_output": {
+      "intent": "UNKNOWN",
+      "arguments": {}
+    }
+  },
+  {
+    "chat_history": [
+      {
+        "role": "user",
+        "content": "¿Tú dónde duermes por las noches?"
+      }
+    ],
+    "expected_output": {
+      "intent": "UNKNOWN",
+      "arguments": {}
+    }
+  },
+  {
+    "chat_history": [
+      {
+        "role": "user",
+        "content": "Haz una foto de la cocina"
+      }
+    ],
+    "expected_output": {
+      "intent": "TAKE_PICTURE",
+      "arguments": {}
+    }
+  },
+  {
+    "chat_history": [
+      {
+        "role": "user",
+        "content": "Borra a Jorge del sistema"
+      }
+    ],
+    "expected_output": {
+      "intent": "DELETE_USER",
+      "arguments": {
+        "user": "Jorge"
+      }
+    }
+  }
+]

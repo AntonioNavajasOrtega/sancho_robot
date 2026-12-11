@@ -84,6 +84,18 @@
         "No logré sacar la foto.",
         "Hubo un error al tomar la foto."
       ]
+    },
+    "ASK_MAP": {
+      "SUCCESS": [
+        "Lo he mirado en el mapa del edificio."
+      ],
+      "FAILURE": [
+        "Ahora mismo no tengo el mapa del edificio.",
+        "No he podido consultar el mapa."
+      ],
+      "MISSING_ARGUMENT": [
+        "No sé qué quieres saber del edificio."
+      ]
     }
   }
   

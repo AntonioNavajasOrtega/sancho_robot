@@ -128,5 +128,68 @@
         }
       }
     ]
+  },
+  {
+    "name": "ASK_MAP",
+    "description": "Preguntar o corregir algo del mapa del edificio: dónde está un objeto, qué hay en un sitio, cuántos hay, de quién es algo, algo que ya no está o ha cambiado, o pedir ir a un sitio.",
+    "arguments": {
+      "question": "La petición completa del usuario como una frase que se entienda sola (con lo que haga falta de los mensajes anteriores)."
+    },
+    "examples": [
+      {
+        "input": "¿dónde está la impresora?",
+        "output": {
+          "intent": "ASK_MAP",
+          "arguments": {
+            "question": "¿Dónde está la impresora?"
+          }
+        }
+      },
+      {
+        "input": "¿cuántas sillas hay en esta habitación?",
+        "output": {
+          "intent": "ASK_MAP",
+          "arguments": {
+            "question": "¿Cuántas sillas hay en esta habitación?"
+          }
+        }
+      },
+      {
+        "input": "¿qué hay encima de la mesa de Ana?",
+        "output": {
+          "intent": "ASK_MAP",
+          "arguments": {
+            "question": "¿Qué hay encima de la mesa de Ana?"
+          }
+        }
+      },
+      {
+        "input": "el microondas ya no está en la cocina",
+        "output": {
+          "intent": "ASK_MAP",
+          "arguments": {
+            "question": "El microondas ya no está en la cocina."
+          }
+        }
+      },
+      {
+        "input": "llévame a la sala de reuniones",
+        "output": {
+          "intent": "ASK_MAP",
+          "arguments": {
+            "question": "Llévame a la sala de reuniones."
+          }
+        }
+      },
+      {
+        "input": "¿hay algún extintor por aquí cerca?",
+        "output": {
+          "intent": "ASK_MAP",
+          "arguments": {
+            "question": "¿Hay algún extintor por aquí cerca?"
+          }
+        }
+      }
+    ]
   }
 ]
