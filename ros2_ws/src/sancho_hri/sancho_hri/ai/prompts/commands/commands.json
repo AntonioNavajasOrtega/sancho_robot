@@ -131,7 +131,7 @@
   },
   {
     "name": "ASK_MAP",
-    "description": "Preguntar o corregir algo del mapa del edificio: dónde está un objeto, qué hay en un sitio, cuántos hay, de quién es algo, algo que ya no está o ha cambiado, o pedir ir a un sitio.",
+    "description": "Preguntar o corregir algo del mapa del edificio: dónde está un objeto, qué hay en un sitio, cuántos hay, de quién es algo, algo que ya no está o ha cambiado, o pedir ir a un sitio. No para preguntas sobre el propio Sancho (dónde vive, qué le gusta, cómo está): eso es UNKNOWN.",
     "arguments": {
       "question": "La petición completa del usuario como una frase que se entienda sola (con lo que haga falta de los mensajes anteriores)."
     },
@@ -188,6 +188,13 @@
           "arguments": {
             "question": "¿Hay algún extintor por aquí cerca?"
           }
+        }
+      },
+      {
+        "input": "¿y tú dónde vives?",
+        "output": {
+          "intent": "UNKNOWN",
+          "arguments": {}
         }
       }
     ]
