@@ -23,6 +23,8 @@ class ModularAI(ABC):
         intent, arguments, _, _ = self.classifier.classify(user_input, history_classify)
         
         if intent != COMMANDS.UNKNOWN:
+            if intent == COMMANDS.ASK_MAP:  # "mi mesa": the scene graph needs who is asking
+                arguments = {**arguments, "speaker": user_name if user_id and user_id != "Unknown" else ""}
             details, status, data = self.executor.execute(intent, arguments)
 
             response, emotion, provider_used, model_used = self.response_generator.generate_response(

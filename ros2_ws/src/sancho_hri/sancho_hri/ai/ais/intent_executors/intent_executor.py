@@ -98,7 +98,7 @@ class IntentExecutor:
         if not question:
             return "No sé qué quieres saber del edificio", COMMAND_RESUITS.MISSING_ARGUMENT, {}
 
-        answer = self.scene_graph_engine.ask(question)
+        answer = self.scene_graph_engine.ask(question, arguments.get("speaker", ""))
         if answer is None:
             return "Ahora mismo no tengo el mapa del edificio", COMMAND_RESUITS.FAILURE, {}
 
