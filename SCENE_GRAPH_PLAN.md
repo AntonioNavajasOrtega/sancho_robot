@@ -15,7 +15,7 @@ Conventions: **ours** = the `scene_graph` repo; **fork** = this repo (branches g
 | Mode | Runs | Who answers | Limits |
 |---|---|---|---|
 | **Ask** | the robot's BT launch (`sancho_behavior_tree.launch.py`, which starts `dialog_core` and `sancho_ai`), started from a shell with our `sancho_hri` overlay sourced so that its `sancho_ai` is the fork's; plus our `sancho_ask` | Sancho's dialog; ASK_MAP routes building questions; Spanish | `scripts/robot/README.md` says never to start the BT or `dialog_core` in our sessions, so this needs lab approval (§6 Q2) and a README update. `go_to` stays hidden, or `navigation:=false`, until UC2's guard exists |
-| **Voice** | our voice node; no BT, no `dialog_core` | our agent directly; en/es; can drive with `go_to` | No L1 battery behaviour and no docking. `go_to` refuses below 30 %; at 25 % the voice node says so and the session ends |
+| **Voice** | our voice node; no BT, no `dialog_core` | our agent directly; en/es; can drive with `go_to` | No L1 battery behaviour and no docking. below 25 % `go_to` refuses and the voice node says so once (his BT: missions refused at 15 %, docks at 10 %) |
 
 ### Where things run and what fails
 
