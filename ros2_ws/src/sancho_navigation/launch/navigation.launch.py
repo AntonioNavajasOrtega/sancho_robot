@@ -244,7 +244,7 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument(
             'prefix',
-            default_value='xterm -hold -e' if os.environ.get('DISPLAY') else '',
+            default_value='xterm -hold -e',# if os.environ.get('DISPLAY') else '',
             description='Prefijo para lanzar nodos en terminal'
         ),
         declare_use_sim_time,

@@ -192,7 +192,10 @@ class DOAActiveSpeakerNode(Node):
                     self.speaker_pub.publish(msg_speaker)
 
         out = self.draw_overlay(frame, angle_x)
-        self.pub.publish(self.bridge.cv2_to_imgmsg(out, encoding="bgr8"))
+        img_msg = self.bridge.cv2_to_imgmsg(out, encoding="bgr8")
+        img_msg.header = msg.image.header 
+        
+        self.pub.publish(img_msg)
 
 def main(args=None):
     rclpy.init(args=args)

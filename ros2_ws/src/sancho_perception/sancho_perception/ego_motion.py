@@ -2,77 +2,93 @@ import numpy as np
 from scipy.spatial.transform import Rotation as R_scipy
 import rclpy
 from tf2_ros import Buffer, TransformListener
-from tf2_ros import LookupException, ConnectivityException, ExtrapolationException
-from sensor_msgs.msg import CameraInfo # Added import
+from sensor_msgs.msg import CameraInfo
 
 class RotationalEgoMotion:
     def __init__(self, node, camera_info_topic='/sancho_camera/camera_info', camera_frame="nose_camera_link", base_frame="odom"):
         self.node = node
-        self.camera_frame = camera_frame
+        self.camera_frame = camera_frame # Ensure this is the OPTICAL frame!
         self.base_frame = base_frame
         
-        # TF Setup
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self.node)
-        self.prev_time = None
         
-        # Intrinsics will be populated dynamically
+        # Instead of storing prev_time, we store the actual previous rotation matrix
+        self.prev_R = None 
+        
         self.k = None
         self.k_inv = None
         
-        # Subscribe to CameraInfo
         self.node.get_logger().info(f"Waiting for camera intrinsics on {camera_info_topic}...")
         self.camera_info_sub = self.node.create_subscription(
-            CameraInfo,
-            camera_info_topic,
-            self._camera_info_callback,
-            10
+            CameraInfo, camera_info_topic, self._camera_info_callback, 10
         )
 
     def _camera_info_callback(self, msg):
-        """Extracts the k matrix once and destroys the subscriber."""
-        # msg.k is a flat tuple of 9 elements: (fx, 0, cx, 0, fy, cy, 0, 0, 1)
         self.k = np.array(msg.k).reshape((3, 3))
         self.k_inv = np.linalg.inv(self.k)
-        
-        self.node.get_logger().info("Camera intrinsics successfully loaded from /camera_info.")
-        
-        # We only need this once. Destroying the subscriber saves resources.
+        self.node.get_logger().info("Camera intrinsics successfully loaded.")
         self.node.destroy_subscription(self.camera_info_sub)
         self.camera_info_sub = None
 
-    def compensate(self, tracks, current_time):
-        if not tracks or self.k is None:
-            self.prev_time = current_time
-            return
+    def compensate(self, tracks, current_time_msg):
+        if self.k is None:
+            return None
 
         try:
-            # 1. Lower the timeout to 2ms (0.002)
-            # 2. Use a 'time_tolerance' or lookup the latest transform if exact fails
-            t = self.tf_buffer.lookup_transform_full(
-                target_frame=self.camera_frame,
-                target_time=current_time,
+            # FIX 1: Convert the image's exact timestamp to an rclpy Time object
+            exact_image_time = rclpy.time.Time.from_msg(current_time_msg)
+            
+            # Lookup TF at the exact time the image was captured
+            t = self.tf_buffer.lookup_transform(
+                target_frame=self.base_frame,
                 source_frame=self.camera_frame,
-                source_time=self.prev_time,
-                fixed_frame=self.base_frame, 
-                timeout=rclpy.duration.Duration(seconds=0.002) # REDUCED TIMEOUT
+                time=exact_image_time, 
+                timeout=rclpy.duration.Duration(seconds=0.05) # Allow minor interpolation
             )
             
             q = t.transform.rotation
-            R = R_scipy.from_quat([q.x, q.y, q.z, q.w]).as_matrix()
-            H = self.k @ R @ self.k_inv
+            R_current = R_scipy.from_quat([q.x, q.y, q.z, q.w]).as_matrix()
+
+            if self.prev_R is None:
+                self.prev_R = R_current
+                return None
+
+            R_delta = R_current.T @ self.prev_R
             
-            for track in tracks:
-                center = np.array([track.mean[0], track.mean[1], 1.0])
-                warped_center = H @ center
-                if warped_center[2] != 0:
-                    warped_center /= warped_center[2]
-                    track.mean[0] = warped_center[0]
-                    track.mean[1] = warped_center[1]
+            # NOTE: Verify in RViz if 'nose_camera_link' is already an optical frame!
+            # If Z is pointing forward out of the lens, REMOVE this R_ros_to_opt multiplication.
+            R_ros_to_opt = np.array([
+                [ 0.0, -1.0,  0.0],
+                [ 0.0,  0.0, -1.0],
+                [ 1.0,  0.0,  0.0]
+            ])
+            R_delta_optical = R_ros_to_opt @ R_delta @ R_ros_to_opt.T
+            
+            H = self.k @ R_delta_optical @ self.k_inv
+            
+            if tracks:
+                for track in tracks:
+                    # Safety check to ensure track has a valid state
+                    if track.mean is None or len(track.mean) < 2:
+                        continue
 
-        except (LookupException, ConnectivityException, ExtrapolationException):
-            # If we hit the 2ms timeout, we skip compensation for this frame 
-            # to keep the CPU free for YOLOX.
-            pass
+                    center = np.array([track.mean[0], track.mean[1], 1.0])
+                    warped_center = H @ center
+                    
+                    if warped_center[2] != 0:
+                        warped_center /= warped_center[2]
+                        # Directly modify ByteTrack's internal Kalman state
+                        track.mean[0] = warped_center[0]
+                        track.mean[1] = warped_center[1]
 
-        self.prev_time = current_time
+            # Update the stored matrix for the next frame ONLY on success
+            self.prev_R = R_current
+            return H
+
+        except Exception as e:
+            self.node.get_logger().warn(f"TF Lookup failed: {type(e).__name__} - {e}")
+            # FIX 2: If we fail to get TF, the tracks will be updated by YOLOX uncompensated.
+            # We MUST reset prev_R to prevent applying a massive 2-frame delta next loop.
+            self.prev_R = None 
+            return None
