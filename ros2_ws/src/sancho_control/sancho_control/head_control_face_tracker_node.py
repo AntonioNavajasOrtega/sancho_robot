@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import math
+import json
 import rclpy
 import tf_transformations
 from geometry_msgs.msg import PoseStamped
@@ -14,7 +15,7 @@ from sancho_interfaces.msg import FaceRecognitionArray
 class FaceTrackerLifecycle(LifecycleNode):
     """
     ROS 2 lifecycle node for tracking a SPECIFIC face based on its ID 
-    and controlling a robot's pan-tilt head mechanism using a PID controller.
+    and controlling a robot's pan-tilt head mechanism using a proportional controller.
     """
 
     def __init__(self):
@@ -30,6 +31,7 @@ class FaceTrackerLifecycle(LifecycleNode):
         self.declare_parameter("head_goal_topic", "/head_goal")
         self.declare_parameter("camera_info_topic", "/sancho_camera/camera_info")
         self.declare_parameter("target_topic", "/face_tracker/set_target")
+        self.declare_parameter("active_speaker_topic", "/active_speaker_info")
         
         # Node settings
         self.declare_parameter("base_frame", "base_link")
@@ -58,7 +60,6 @@ class FaceTrackerLifecycle(LifecycleNode):
         self.smoothed_pixel_x = None
         self.smoothed_pixel_y = None
         self.last_detection_time = None
-        self.last_control_time = None
         self.new_detection_ready = False
 
         # Robot hardware state
@@ -83,9 +84,6 @@ class FaceTrackerLifecycle(LifecycleNode):
         self.goal_pub = self.create_lifecycle_publisher(
             PoseStamped, self.get_parameter("head_goal_topic").value, qos_default
         )
-        self.target_sub = self.create_subscription(
-            String, self.get_parameter("target_topic").value, self.target_callback, 10
-        )
 
         # Subscribers
         self.camera_info_sub = self.create_subscription(
@@ -99,6 +97,9 @@ class FaceTrackerLifecycle(LifecycleNode):
         )
         self.target_sub = self.create_subscription(
             String, self.get_parameter("target_topic").value, self.target_callback, 10
+        )
+        self.active_speaker_sub = self.create_subscription(
+            String, self.get_parameter("active_speaker_topic").value, self.active_speaker_callback, 10
         )
 
         # Control Loop Timer
@@ -125,25 +126,42 @@ class FaceTrackerLifecycle(LifecycleNode):
         self.destroy_subscription(self.face_sub)
         self.destroy_subscription(self.joint_sub)
         self.destroy_subscription(self.target_sub)
+        self.destroy_subscription(self.active_speaker_sub)
         return TransitionCallbackReturn.SUCCESS
 
     # --- Helper Methods ---
 
     def _reset_tracking_state(self):
-        """Clears smoothing history and resets PIDs to prevent sudden jumps."""
+        """Clears smoothing history to prevent sudden jumps."""
         self.smoothed_pixel_x = None
         self.smoothed_pixel_y = None
-        current_time = self.get_clock().now().nanoseconds / 1e9
-        self.last_detection_time = current_time
-        self.last_control_time = current_time
+        self.last_detection_time = self.get_clock().now().nanoseconds / 1e9
 
     # --- Callbacks ---
 
     def target_callback(self, msg: String):
-        """Receives the ID of the person the robot should track."""
-        self.target_id = msg.data
-        self.get_logger().info(f"New tracking target set: ID {self.target_id}")
-        self._reset_tracking_state()
+        """Receives the ID of the person the robot should track (Manual override)."""
+        if self.target_id != msg.data:
+            self.target_id = msg.data
+            self.get_logger().info(f"Manual tracking target set: ID {self.target_id}")
+            self._reset_tracking_state()
+
+    def active_speaker_callback(self, msg: String):
+        """Listens to active speaker info and updates the tracking target dynamically."""
+        try:
+            speaker_info = json.loads(msg.data)
+            speaker_id = speaker_info.get("id")
+            speaker_name = speaker_info.get("name", "Unknown")
+            
+            if speaker_id and speaker_id != self.target_id:
+                self.target_id = speaker_id
+                self.get_logger().info(
+                    f"¡Cambio de hablante activo! Nuevo objetivo: {speaker_name} (ID: {self.target_id})"
+                )
+                self._reset_tracking_state()
+                
+        except json.JSONDecodeError:
+            self.get_logger().error(f"Error parseando el JSON del active speaker: {msg.data}")
 
     def joint_states_callback(self, msg: JointState):
         """Updates the current mechanical position of the head."""
@@ -156,7 +174,6 @@ class FaceTrackerLifecycle(LifecycleNode):
             self.current_pan = msg.position[idx_pan]
             self.current_tilt = msg.position[idx_tilt]
         except ValueError:
-            # Expected joints not found in this specific message
             pass
 
     def camera_info_callback(self, msg: CameraInfo):
@@ -206,7 +223,6 @@ class FaceTrackerLifecycle(LifecycleNode):
     def control_loop(self):
         """Calculates direct geometric angles to command the head in position mode."""
         if not self.is_tracking_active or not self.camera_info_ready or self.smoothed_pixel_x is None:
-            self.last_control_time = self.get_clock().now().nanoseconds / 1e9
             return
 
         # Ensure we only calculate on fresh detections to prevent double-ticking
@@ -233,9 +249,7 @@ class FaceTrackerLifecycle(LifecycleNode):
         err_pan_angle = -math.atan2(err_x_pixel, self.fx)
         err_tilt_angle = math.atan2(err_y_pixel, self.fy)
 
-        # 3. Apply Proportional Gain (Acts as a smoothing interpolator, not a true PID P-term)
-        # A value of 1.0 means "snap instantly to the target". 
-        # A value of 0.2 means "move 20% of the way to the target this frame".
+        # 3. Apply Proportional Gain (Acts as a smoothing interpolator)
         p_pan = self.get_parameter("p_gain_pan").value
         p_tilt = self.get_parameter("p_gain_tilt").value
         
@@ -243,8 +257,6 @@ class FaceTrackerLifecycle(LifecycleNode):
         delta_tilt = err_tilt_angle * p_tilt
 
         # 4. Hardware Deadzone (CRITICAL FOR POSITION MODE)
-        # If the requested movement is less than ~0.5 degrees (0.008 rad), DO NOT send a command.
-        # This gives the Dynamixel servos time to rest and stops micro-stuttering.
         if abs(delta_pan) < 0.008 and abs(delta_tilt) < 0.008:
             return
 

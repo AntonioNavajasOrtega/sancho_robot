@@ -53,7 +53,7 @@ class SanchoTrackingNode(Node):
             aspect_ratio_thresh = 1.6
         
         self.tracker_args = ByteTrackArgs()
-        self.tracker = BYTETracker(self.tracker_args, frame_rate=30)
+        self.tracker = BYTETracker(self.tracker_args, frame_rate=10)
         self.test_size = (416, 416) 
         
         self.rgb_means = (0.485, 0.456, 0.406)
@@ -100,30 +100,54 @@ class SanchoTrackingNode(Node):
         online_ids = []
         
         # --- START EGO-MOTION COMPENSATION ---
-        # 1. Gather all active and temporarily lost tracks from ByteTrack's internal state
-        all_active_tracks = self.tracker.tracked_stracks + self.tracker.lost_stracks
+        # # 1. Gather all active and temporarily lost tracks from ByteTrack's internal state
+        # all_active_tracks = self.tracker.tracked_stracks + self.tracker.lost_stracks
         
-        # 2. Apply rotational homography to shift their predicted bounding boxes.
-        # We do this every frame, even if there are no new YOLOX detections, 
-        # to ensure the Kalman Filter states stay aligned with the camera movement.
-        start_time = time.perf_counter()
+        # # 2. Apply rotational homography to shift their predicted bounding boxes.
+        # # We do this every frame, even if there are no new YOLOX detections, 
+        # # to ensure the Kalman Filter states stay aligned with the camera movement.
+        # start_time = time.perf_counter()
     
-        self.ego_motion.compensate(all_active_tracks, msg.header.stamp)
-    
-        end_time = time.perf_counter()
-        # --- END TIMING ---
+        # H_matrix = self.ego_motion.compensate(all_active_tracks, msg.header.stamp)
 
-        # Calculate duration in milliseconds
-        duration_ms = (end_time - start_time) * 1000
-        self.ego_motion_times.append(duration_ms)
+        # end_time = time.perf_counter()
 
-        # Log the average every 30 frames
-        if len(self.ego_motion_times) >= 30:
-            avg_time = sum(self.ego_motion_times) / len(self.ego_motion_times)
-            self.get_logger().info(f"Ego-Motion Avg Execution Time: {avg_time:.3f} ms")
-            self.ego_motion_times.clear() # Reset for the next batch
+        # # Calculate duration in milliseconds
+        # duration_ms = (end_time - start_time) * 1000
+        # self.ego_motion_times.append(duration_ms)
+
+        # # Log the average every 30 frames
+        # if len(self.ego_motion_times) >= 30:
+        #     avg_time = sum(self.ego_motion_times) / len(self.ego_motion_times)
+        #     self.get_logger().info(f"Ego-Motion Avg Execution Time: {avg_time:.3f} ms")
+        #     self.ego_motion_times.clear() # Reset for the next batch
 
         # --- END EGO-MOTION COMPENSATION ---
+
+        # --- START DEBUG VISUALIZATION ---
+        # if H_matrix is not None:
+        #     # 1. Define a static test point (e.g., the exact center of the image)
+        #     height, width = frame.shape[:2]
+        #     debug_pt = np.array([width / 2.0, height / 2.0, 1.0])
+
+        #     # 2. Apply the H transformation matrix
+        #     warped_pt = H_matrix @ debug_pt
+            
+        #     # Normalize homogeneous coordinates
+        #     if warped_pt[2] != 0:
+        #         warped_pt /= warped_pt[2]
+
+        #     # 3. Draw on the frame
+        #     pt1 = (int(debug_pt[0]), int(debug_pt[1]))
+        #     pt2 = (int(warped_pt[0]), int(warped_pt[1]))
+
+        #     # Draw original point in Red
+        #     cv2.circle(frame, pt1, 8, (0, 0, 255), -1)
+        #     # Draw shifted point in Green
+        #     cv2.circle(frame, pt2, 8, (0, 255, 0), -1)
+        #     # Draw a cyan line showing the vector of movement
+        #     cv2.line(frame, pt1, pt2, (255, 255, 0), 2)
+        # --- END DEBUG VISUALIZATION ---
 
         if outputs[0] is not None:
             # C. Filtrar para clase 0 (Persona)
